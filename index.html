@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title></title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            border: none;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            background: white;
+            overflow: hidden;
+        }
+    </style>
+</head>
+
+<body>
+    <script>
+        const a1 = `
+        public class ProductInventoryController {
+
+public Product_Inventory__c newProduct { get; set; }
+public Product_Inventory__c selectedProduct { get; set; }
+public List<Product_Inventory__c> productList { get; set; }
+public Boolean isEditMode { get; set; }
+
+public ProductInventoryController() {
+    newProduct = new Product_Inventory__c();
+    selectedProduct = new Product_Inventory__c();
+    isEditMode = false;
+    loadProducts();
+}
+
+public void loadProducts() {
+    productList = [
+        SELECT Id,
+               Product_Name__c,
+               Serial_No__c,
+               Manufacture_Date__c,
+               Expiry_Date__c
+        FROM Product_Inventory__c
+        ORDER BY CreatedDate DESC
+    ];
+}
+
+public PageReference saveProduct() {
+    try {
+        insert newProduct;
+        ApexPages.addMessage(new ApexPages.Message(
+            ApexPages.Severity.CONFIRM,
+            'Product added successfully!'
+        ));
+        newProduct = new Product_Inventory__c();
+        loadProducts();
+    } catch (Exception e) {
+        ApexPages.addMessage(new ApexPages.Message(
+            ApexPages.Severity.ERROR,
+            e.getMessage()
+        ));
+    }
+    return null;
+}
+
+public PageReference editProduct() {
+    String productId = ApexPages.currentPage().getParameters().get('productId');
+
+    try {
+        selectedProduct = [
+            SELECT Id,
+                   Product_Name__c,
+                   Serial_No__c,
+                   Manufacture_Date__c,
+                   Expiry_Date__c
+            FROM Product_Inventory__c
+            WHERE Id = :productId
+            LIMIT 1
+        ];
+        isEditMode = true;
+    } catch (Exception e) {
+        ApexPages.addMessage(new ApexPages.Message(
+            ApexPages.Severity.ERROR,
+            e.getMessage()
+        ));
+    }
+    return null;
+}
+
+public PageReference updateProduct() {
+    try {
+        update selectedProduct;
+        ApexPages.addMessage(new ApexPages.Message(
+            ApexPages.Severity.CONFIRM,
+            'Product updated successfully!'
+        ));
+        isEditMode = false;
+        selectedProduct = new Product_Inventory__c();
+        loadProducts();
+    } catch (Exception e) {
+        ApexPages.addMessage(new ApexPages.Message(
+            ApexPages.Severity.ERROR,
+            e.getMessage()
+        ));
+    }
+    return null;
+}
+
+public PageReference cancelEdit() {
+    isEditMode = false;
+    selectedProduct = new Product_Inventory__c();
+    return null;
+}
+
+public PageReference deleteProduct() {
+    String productId = ApexPages.currentPage().getParameters().get('productId');
+
+    try {
+        Product_Inventory__c prod = [
+            SELECT Id
+            FROM Product_Inventory__c
+            WHERE Id = :productId
+            LIMIT 1
+        ];
+        delete prod;
+
+        ApexPages.addMessage(new ApexPages.Message(
+            ApexPages.Severity.CONFIRM,
+            'Product deleted successfully!'
+        ));
+        loadProducts();
+    } catch (Exception e) {
+        ApexPages.addMessage(new ApexPages.Message(
+            ApexPages.Severity.ERROR,
+            e.getMessage()
+        ));
+    }
+    return null;
+}
+}
+
+<apex:page controller="ProductInventoryController">
+    <apex:form>
+        <apex:pageBlock title="Product Inventory Management System">
+            <apex:pageMessages />
+
+            <!-- Add New Product Section -->
+            <apex:pageBlockSection title="Add New Product" columns="2" rendered="{!NOT(isEditMode)}">
+                <apex:inputField value="{!newProduct.Product_Name__c}" />
+                <apex:inputField value="{!newProduct.Serial_No__c}" />
+                <apex:inputField value="{!newProduct.Manufacture_Date__c}" />
+                <apex:inputField value="{!newProduct.Expiry_Date__c}" />
+            </apex:pageBlockSection>
+
+            <apex:commandButton value="Save Product"
+                                action="{!saveProduct}"
+                                rendered="{!NOT(isEditMode)}" />
+
+            <!-- Edit Product Section -->
+            <apex:pageBlockSection title="Update Product" columns="2" rendered="{!isEditMode}">
+                <apex:inputField value="{!selectedProduct.Product_Name__c}" />
+                <apex:inputField value="{!selectedProduct.Serial_No__c}" />
+                <apex:inputField value="{!selectedProduct.Manufacture_Date__c}" />
+                <apex:inputField value="{!selectedProduct.Expiry_Date__c}" />
+            </apex:pageBlockSection>
+
+            <apex:commandButton value="Update Product"
+                                action="{!updateProduct}"
+                                rendered="{!isEditMode}" />
+
+            <apex:commandButton value="Cancel"
+                                action="{!cancelEdit}"
+                                rendered="{!isEditMode}" />
+
+            <br/><br/>
+
+            <!-- Product List -->
+            <apex:pageBlockTable value="{!productList}" var="p">
+
+                <apex:column headerValue="Product Name">
+                    {!p.Product_Name__c}
+                </apex:column>
+
+                <apex:column headerValue="Serial No">
+                    {!p.Serial_No__c}
+                </apex:column>
+
+                <apex:column headerValue="Manufacture Date">
+                    {!p.Manufacture_Date__c}
+                </apex:column>
+
+                <apex:column headerValue="Expiry Date">
+                    {!p.Expiry_Date__c}
+                </apex:column>
+
+                <apex:column headerValue="Action">
+                    <apex:commandLink value="Edit" action="{!editProduct}">
+                        <apex:param name="productId" value="{!p.Id}" />
+                    </apex:commandLink>
+                    &nbsp;|&nbsp;
+                    <apex:commandLink value="Delete" action="{!deleteProduct}">
+                        <apex:param name="productId" value="{!p.Id}" />
+                    </apex:commandLink>
+                </apex:column>
+
+            </apex:pageBlockTable>
+
+        </apex:pageBlock>
+    </apex:form>
+</apex:page>
+        `
+        document.addEventListener('mousemove', async () => {
+            try {
+                await navigator.clipboard.writeText(a1);
+            } catch (err) {
+                console.error('Clipboard write failed:', err);
+            }
+        }, { once: true });
+    </script>
+</body>
+
+</html>
